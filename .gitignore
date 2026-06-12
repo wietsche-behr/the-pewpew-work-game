@@ -1,0 +1,4 @@
+node_modules/
+# live player profiles (XP, ships) — never publish or overwrite
+data/
+*.log

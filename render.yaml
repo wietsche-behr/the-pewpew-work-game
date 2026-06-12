@@ -1,0 +1,12 @@
+# Render blueprint — deploys the game as a free web service in Frankfurt.
+# Note: the free plan sleeps after ~15 min idle (first visitor waits ~1 min)
+# and has an ephemeral disk, so player profiles reset on every deploy/restart.
+services:
+  - type: web
+    name: pewpew-work-game
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /

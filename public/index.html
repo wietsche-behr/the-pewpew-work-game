@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>The PewPew Work Game</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🚀</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/arena.css">
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+
+  <canvas id="bg"></canvas>
+  <canvas id="game"></canvas>
+  <canvas id="arena-canvas"></canvas>
+  <div id="arena-ui"></div>
+  <div id="flash"></div>
+
+  <div id="ui">
+
+    <!-- ======== LOGIN ======== -->
+    <section id="screen-login" class="screen">
+      <div class="crawl-tag">A long time ago, in an office far, far away…</div>
+      <h1 class="logo">THE <span class="pew">PEW PEW</span><br>WORK GAME</h1>
+      <div class="login-box">
+        <input id="pilot-name" maxlength="16" placeholder="ENTER PILOT NAME" autocomplete="off" spellcheck="false">
+        <button id="btn-login" class="btn btn-primary">ENTER THE HANGAR</button>
+        <div id="login-status" class="muted"></div>
+      </div>
+    </section>
+
+    <!-- ======== HANGAR ======== -->
+    <section id="screen-hangar" class="screen hidden">
+      <header class="hangar-top">
+        <div class="pilot-block">
+          <div class="pilot-name" id="h-name">—</div>
+          <div class="pilot-rank"><span id="h-rank">Cadet</span> · LVL <span id="h-level">1</span></div>
+        </div>
+        <div class="xp-block">
+          <div class="xpbar"><div class="xpfill" id="h-xpfill"></div></div>
+          <div class="xptext" id="h-xptext">0 XP</div>
+        </div>
+      </header>
+
+      <div class="hangar-main">
+        <div class="ship-pane">
+          <div class="ship-carousel">
+            <button id="btn-prev-ship" class="btn-arrow">◀</button>
+            <canvas id="h-prev" width="300" height="300"></canvas>
+            <button id="btn-next-ship" class="btn-arrow">▶</button>
+          </div>
+          <div class="ship-title" id="h-ship-name">T-65B X-WING</div>
+          <div class="ship-class" id="h-ship-class">Rebel Starfighter</div>
+          <div class="statgrid">
+            <div class="stat"><label>HULL</label><div class="bar"><div id="h-bar-hull"></div></div></div>
+            <div class="stat"><label>SPEED</label><div class="bar"><div id="h-bar-spd"></div></div></div>
+            <div class="stat"><label>FIRE RATE</label><div class="bar"><div id="h-bar-fire"></div></div></div>
+            <div class="stat"><label>FIREPOWER</label><div class="bar"><div id="h-bar-dmg"></div></div></div>
+          </div>
+        </div>
+
+        <div class="menu-pane">
+          <button id="btn-find" class="btn btn-primary btn-big">⚔ &nbsp;FIND MATCH (2D DUEL)</button>
+          <button id="btn-arena" class="btn btn-big btn-arena">🌌 &nbsp;3D ARENA — FREE FOR ALL</button>
+          <button id="btn-practice" class="btn btn-big">🤖 &nbsp;PRACTICE VS DROID</button>
+          <div id="diff-row" class="diff-row hidden">
+            <button class="btn btn-diff" data-diff="easy">TRAINING</button>
+            <button class="btn btn-diff" data-diff="normal">COMBAT</button>
+            <button class="btn btn-diff" data-diff="ace">VADER</button>
+          </div>
+          <button id="btn-store" class="btn btn-big">🛒 &nbsp;HANGAR STORE</button>
+          <div class="record" id="h-stats">W 0 · L 0 · K 0 · D 0</div>
+        </div>
+      </div>
+
+      <footer class="hangar-foot">
+        <span>MOVE: WASD / ARROWS / MOUSE&nbsp;&nbsp;·&nbsp;&nbsp;FIRE: SPACE / CLICK&nbsp;&nbsp;·&nbsp;&nbsp;FLY FORWARD = LONGER BEAM REACH&nbsp;&nbsp;·&nbsp;&nbsp;M: MUTE&nbsp;&nbsp;·&nbsp;&nbsp;F: FULLSCREEN</span>
+        <span class="muted">LAN address is printed in the server console — share it with a coworker.</span>
+      </footer>
+    </section>
+
+    <!-- ======== STORE ======== -->
+    <section id="screen-store" class="screen hidden">
+      <header class="store-top">
+        <button id="btn-store-back" class="btn">◀ HANGAR</button>
+        <h2>HANGAR STORE</h2>
+        <div class="store-xp">⬢ <span id="store-xp">0</span> XP</div>
+      </header>
+      <p class="store-warning">⚠ Spending XP can lower your rank, pilot. Glory has a price.</p>
+      <div id="store-grid" class="store-grid"></div>
+    </section>
+
+    <!-- ======== QUEUE ======== -->
+    <section id="screen-queue" class="screen hidden">
+      <div class="queue-box">
+        <div class="radar"><div class="radar-sweep"></div></div>
+        <h2>SCANNING THE GALAXY…</h2>
+        <p class="muted" id="queue-sub">Waiting for another pilot to join the battle</p>
+        <button id="btn-cancel-queue" class="btn">CANCEL</button>
+      </div>
+    </section>
+
+    <!-- ======== MATCH HUD ======== -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="plate plate-opp">
+          <div class="pname" id="opp-name">—</div>
+          <div class="hpbar"><div class="hpfill opp" id="opp-hp"></div></div>
+        </div>
+        <div class="scoreboard">
+          <div class="pips" id="pips-you"></div>
+          <div id="score-text">0 — 0</div>
+          <div class="pips" id="pips-opp"></div>
+        </div>
+        <button id="btn-mute" class="btn-icon" title="Mute (M)">🔊</button>
+      </div>
+      <div class="hud-bottom">
+        <div class="plate plate-you">
+          <div class="pname" id="my-name">—</div>
+          <div class="hpbar"><div class="hpfill you" id="my-hp"></div></div>
+        </div>
+        <div id="effects"></div>
+      </div>
+    </div>
+
+    <!-- ======== ANNOUNCEMENTS / RESULTS ======== -->
+    <div id="announce" class="hidden">
+      <div id="announce-main"></div>
+      <div id="announce-sub"></div>
+    </div>
+
+    <div id="overlay" class="hidden">
+      <div class="overlay-box">
+        <h2 id="ov-title">VICTORY</h2>
+        <p id="ov-sub"></p>
+        <p id="ov-xp" class="xp-gain"></p>
+        <div class="overlay-btns">
+          <button id="btn-again" class="btn btn-primary">REMATCH</button>
+          <button id="btn-hangar" class="btn">RETURN TO HANGAR</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/ships.js"></script>
+  <script src="/shared/arena-data.js"></script>
+  <script src="/js/sfx.js"></script>
+  <script src="/js/art.js"></script>
+  <script src="/js/game.js"></script>
+  <script type="module" src="/js/arena/arena3d.js"></script>
+</body>
+</html>
